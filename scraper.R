@@ -1,6 +1,10 @@
 # NULL/empty-safe coalescing helper
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0) b else a
 
+# Post ID: `postId` (posts scraper) or `legacyId` (groups scraper: the numeric
+# post ID, whereas its `id` is an encoded string), with `id` as a last resort.
+get_post_id <- function(p) p[["postId"]] %||% p[["legacyId"]] %||% p[["id"]] %||% NA_character_
+
 # Full-resolution fbcdn image URL. These URLs carry the stored size in
 # `cstp=mxWxH` and the requested (downscaled) size in `ctp=...`; `ctp` is not
 # covered by the `oh` signature, so dropping it returns the full-size image.
@@ -9,10 +13,14 @@ fbcdn_full_res <- function(u) sub("[?&]$", "", sub("([?&])ctp=[^&]*&?", "\\1", u
 
 # --- Media: one row per attached figure/video (linked by postId) -------------
 # Extract downloadable media rows (figures/videos) from a single post record.
+# The posts scraper stores the items under `media`, the groups scraper under
+# `attachments`; the items themselves have the same structure in both. `[[` is
+# used for exact name matching (`$` would partially match e.g. `mediaset_token`).
 extract_post_media <- function(p) {
-  if (is.null(p$media) || length(p$media) == 0) return(NULL)
-  pid <- p$postId %||% NA_character_
-  rbindlist(lapply(p$media, function(x) {
+  items <- p[["media"]] %||% p[["attachments"]]
+  if (length(items) == 0) return(NULL)
+  pid <- get_post_id(p)
+  rbindlist(lapply(items, function(x) {
     tn <- x[["__typename"]] %||% NA_character_
     # Skip "mediaset" wrapper items that carry no real media type.
     if (is.null(tn)) return(NULL)
@@ -25,7 +33,7 @@ extract_post_media <- function(p) {
         media_id      = x$id %||% NA_character_,
         media_url     = v$permalink_url %||% v$url %||% NA_character_,
         download_url  = v$videoDeliveryLegacyFields$browser_native_hd_url %||%
-                          v$videoDeliveryLegacyFields$browser_native_sd_url %||% NA_character_,
+          v$videoDeliveryLegacyFields$browser_native_sd_url %||% NA_character_,
         thumbnail_url = x$thumbnail %||% NA_character_
       )
     } else if (identical(tn, "Photo")) {
@@ -44,7 +52,7 @@ extract_post_media <- function(p) {
         media_id      = x$id %||% NA_character_,
         media_url     = NA_character_,
         download_url  = x$large_share_image$uri %||%
-                          x$flexible_height_share_image$uri %||% x$thumbnail %||% NA_character_,
+          x$flexible_height_share_image$uri %||% x$thumbnail %||% NA_character_,
         thumbnail_url = x$thumbnail %||% NA_character_
       )
     } else if (identical(tn, "ProfilePicAttachmentMedia")) {
@@ -86,4 +94,33 @@ build_media_table <- function(posts_list) {
     fifelse(nzchar(base), base, NA_character_)
   }]
   m[]
+}
+
+# --- Shared posts: promoted to records of their own ---------------------------
+# A sharing post's `sharedPost` holds the shared post in the regular layout but
+# without an ID. Its ID is that of the directly scraped post with the same URL,
+# else the numeric post ID in its URL (/posts/, /permalink/, story_fbid=), else
+# the URL itself. The ID is stored on the sharing post (-> `sharedPostId`), and
+# each shared post that was not scraped directly is appended once as a record of
+# its own (-> own row in posts, own media and links, flagged `fromShare`). Its
+# pageName/pageUrl/facebookId are those of the page or group where it was shared
+# (first sharer), so it stays attached to the scraped page/group.
+promote_shared_posts <- function(recs) {
+  ids  <- vapply(recs, get_post_id, character(1))
+  urls <- vapply(recs, function(p) p$url %||% NA_character_, character(1))
+  sharers <- which(vapply(recs, function(p) !is.null(p[["sharedPost"]]), logical(1)))
+  sp_url <- vapply(recs[sharers], function(p) p$sharedPost$url %||% NA_character_, character(1))
+  sp_id <- fcoalesce(ids[match(sp_url, urls, incomparables = NA)],
+                     stringr::str_match(sp_url, "(?:/posts/|/permalink/|story_fbid=)([0-9]+)")[, 2],
+                     sp_url)
+  recs[sharers] <- Map(function(p, id) { p$sharedPost$postId <- id; p }, recs[sharers], sp_id)
+  promoted <- sharers[!is.na(sp_id) & !sp_id %in% ids & !duplicated(sp_id)]
+  c(recs, lapply(recs[promoted], function(p) {
+    sp <- p$sharedPost
+    sp$pageName    <- p$pageName %||% p$groupTitle  # sharedPost's own `pageName` is a user object
+    sp$facebookUrl <- p$facebookUrl
+    sp$facebookId  <- p$facebookId
+    sp$fromShare   <- TRUE
+    sp
+  }))
 }
