@@ -114,7 +114,7 @@ A letöltendő oldalak listáját kézzel állítottam össze a fent leírt krit
 
 A Facebook-posztok jogtiszta módon történő letöltését az [Apify](https://apify.com/) segítségével végeztem. Ennek hatalmas előnye, hogy elég az oldal címét átadni, az oldalon lévő posztokat már maga találja meg, és utána tölti is le. Beállítható dátumszűrés, és a letöltött posztok száma is limitálható. Az Apify gépi úton jól feldolgozható eredményt ad, mely minden szükséges információt (posztok alapvető metaadatai, például dátuma, posztok szövege, linkek a csatolt képekre és videókra) tartalmaz. És mindemellett, ekkora számok mellett egyáltalán nem mellékes módon, nagyon gyors, nagy számú posztot tud párhuzamosítva, relatíve rövid idő alatt letölteni.
 
-Az Apify-tól kapott JSON-ökből egy R nyelvű szkripttel szedtem ki a szükséges információkat. (A szkriptet csak azért nem teszem közzé, mert a JSON formátuma olyan gyorsan változik, hogy a végén már nekem is mást kellett használnom, mint az elején. Claude-dal vagy hasonló eszközzel gyorsan megírható.)
+Az Apify-tól kapott JSON-ökből egy R nyelvű [szkripttel](scraper.R) szedtem ki a szükséges információkat.
 
 ### A posztokhoz csatolt képek és videók letöltése
 

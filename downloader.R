@@ -47,5 +47,5 @@ download_media <- function(dt, max_tries = 4, base_delay = 5,
   list(ok = status, failed = pending)
 }
 
-results <- download_media(to_download)
-results
+# results <- download_media(to_download)
+# results
