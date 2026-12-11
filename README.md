@@ -192,11 +192,13 @@ Az előbbi pont alapján úgy tűnhet, hogy ez semmilyen nehézséget nem jelent
 
 A letöltéshez egy [saját szkriptet](downloader.R) használtam, mely párhuzamosítja a letöltést, kezeli az automatikus újrapróbálkozást, a növekvő várakozást újrapróbálkozásnál, a megszakadt letöltések folytatását stb. A szkript a [`curl`](https://jeroen.r-universe.dev/curl) csomagot használja a letöltéshez.
 
-### A videók integritás-ellenőrzése
+### A képek és videók integritás-ellenőrzése
 
-Különösen a videóknál fontos a letöltött állomány épségének vizsgálata, az esetleges letöltési hibákra, megszakadt letöltésekre tekintettel.
+A képeknél, de különösen a videóknál fontos a letöltött állomány épségének vizsgálata, az esetleges letöltési hibákra, megszakadt letöltésekre tekintettel.
 
-Ezt egy [saját szkripttel](check_video_integrity.R) végeztem, mely kétlépcsős ellenőrzést használ: az első fázis egy gyors ellenőrzés, mely nem dekódolja a videót, így lényegében a megszakadt letöltések kiszűrésére jó. Azok a videók, amik átmentek ezen az ellenőrzésen, továbbmennek a második fázisba, mely már egy jóval lassabb, teljes dekódolást végrehajtó ellenőrzést. Mindkét ellenőrzéshez az [`ffmpeg`](https://en.wikipedia.org/wiki/FFmpeg) csomagot használja a szkript. A fennakadt videókat nem törli ki, hanem egy másik mappába helyezi át. A szkript tartalmazza a hibás videók újra-letöltését is: megkeresi, hogy mely posztokhoz tartozik sérült videó, és azok linkje alapján direkte – az Apify újabb meghívása nélkül – megkeresi az aktuális videó linkjét, ami így újra letölhető.
+A videók esetén ezt egy [saját szkripttel](check_video_integrity.R) végeztem, mely kétlépcsős ellenőrzést használ: az első fázis egy gyors ellenőrzés, mely nem dekódolja a videót, így lényegében a megszakadt letöltések kiszűrésére jó. Azok a videók, amik átmentek ezen az ellenőrzésen, továbbmennek a második fázisba, mely már egy jóval lassabb, teljes dekódolást végrehajtó ellenőrzést. Mindkét ellenőrzéshez az [`ffmpeg`](https://en.wikipedia.org/wiki/FFmpeg) csomagot használja a szkript. A fennakadt videókat nem törli ki, hanem egy másik mappába helyezi át. A szkript tartalmazza a hibás videók újra-letöltését is: megkeresi, hogy mely posztokhoz tartozik sérült videó, és azok linkje alapján direkte – az Apify újabb meghívása nélkül – megkeresi az aktuális videó linkjét, ami így újra letölhető.
+
+A képek esetén szintén egy [saját szkriptet](check_image_integrity.R) használtam, mely azonban jóval egyszerűbb: ellenőrzi a magic bájtokat, egyszerű hossz- és marker-ellenőrzéseket végez, majd pedig megpróbálja egyszerűen beolvasni a megfelelő könyvtárakkal a képet.
 
 ### Videók leiratozása
 
