@@ -117,7 +117,7 @@ promote_shared_posts <- function(recs) {
   promoted <- sharers[!is.na(sp_id) & !sp_id %in% ids & !duplicated(sp_id)]
   c(recs, lapply(recs[promoted], function(p) {
     sp <- p$sharedPost
-    sp$pageName    <- p$pageName %||% p$groupTitle  # sharedPost's own `pageName` is a user object
+    sp$pageName <- if (is.character(p$pageName)) p$pageName else p$groupTitle  # sharedPost's own `pageName` is a user object
     sp$facebookUrl <- p$facebookUrl
     sp$facebookId  <- p$facebookId
     sp$fromShare   <- TRUE
